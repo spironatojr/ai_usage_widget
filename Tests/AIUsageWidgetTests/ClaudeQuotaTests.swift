@@ -58,6 +58,37 @@ final class ClaudeQuotaTests: XCTestCase {
         XCTAssertNil(UsageManager.claudeWeeklyMenuBarText(for: data))
     }
 
+    func testErrorResponseSurfacesCLIMessage() throws {
+        let data = try parse("\n  Not logged in · Please run /login  \nMore details", isError: true)
+        XCTAssertEqual(data.liveError, "Claude Code: Not logged in · Please run /login")
+    }
+
+    func testLongErrorMessageIsTruncated() throws {
+        let data = try parse(String(repeating: "x", count: 300), isError: true)
+        XCTAssertEqual(data.liveError, "Claude Code: " + String(repeating: "x", count: 120) + "…")
+    }
+
+    func testEmptyErrorMessageKeepsGenericHint() throws {
+        let data = try parse("   ", isError: true)
+        XCTAssertEqual(data.liveError, ClaudeDataReader.genericLiveError)
+    }
+
+    func testCostSummaryWithoutLimitsReportsMissingSubscriptionLogin() throws {
+        let data = try parse("""
+        Total cost:            $0.0000
+        Total duration (API):  0s
+        Usage:                 0 input, 0 output, 0 cache read, 0 cache write
+        """)
+        XCTAssertFalse(data.hasLiveStatus)
+        XCTAssertEqual(data.liveError, ClaudeDataReader.notSubscribedLiveError)
+    }
+
+    func testFailedExitUsesCLIErrorFromOutput() throws {
+        let output = try JSONSerialization.data(withJSONObject: ["is_error": true, "result": "API Error: 401"])
+        XCTAssertEqual(ClaudeDataReader.cliErrorMessage(from: output), "Claude Code: API Error: 401")
+        XCTAssertNil(ClaudeDataReader.cliErrorMessage(from: Data("not json".utf8)))
+    }
+
     func testMalformedResponseClearsPreviouslyParsedQuota() throws {
         var data = try parse("Current week (all models): 45% used · resets Friday")
         ClaudeDataReader.applyUsageOutput(Data("not json".utf8), to: &data)

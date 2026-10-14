@@ -82,13 +82,31 @@ class ClaudeDataReader {
             }
             let rawData = pipe.fileHandleForReading.readDataToEndOfFile()
             guard task.terminationStatus == 0 else {
-                data.liveError = "Could not read account limits. Check Claude Code login and version on this Mac."
+                data.liveError = Self.cliErrorMessage(from: rawData)
+                    ?? "Could not read account limits. Check Claude Code login and version on this Mac."
                 return
             }
             Self.applyUsageOutput(rawData, to: &data)
         } catch {
             data.liveError = "Could not launch Claude Code on this Mac"
         }
+    }
+
+    static let genericLiveError = "Account limits unavailable. Check Claude Code login on this Mac."
+    static let notSubscribedLiveError = "Claude Code is not signed in with a Claude subscription. Run /login in Claude Code."
+    private static let maxErrorLength = 120
+
+    // Surfaces the CLI's own error text (first non-empty line, bounded) so the
+    // popover names the real cause instead of a generic hint.
+    static func cliErrorMessage(from output: Data) -> String? {
+        guard let root = try? JSONSerialization.jsonObject(with: output) as? [String: Any],
+              root["is_error"] as? Bool == true,
+              let result = root["result"] as? String,
+              let line = result.components(separatedBy: .newlines)
+                .map({ $0.trimmingCharacters(in: .whitespaces) })
+                .first(where: { !$0.isEmpty }) else { return nil }
+        let message = line.count > maxErrorLength ? String(line.prefix(maxErrorLength)) + "…" : line
+        return "Claude Code: \(message)"
     }
 
     // Only parse successful CLI results. Missing or malformed windows stay nil;
@@ -102,7 +120,12 @@ class ClaudeDataReader {
         data.weekFableReset = ""
         data.weekModelLabel = "Model-specific weekly limit"
         data.quotaFetchedAt = nil
-        data.liveError = "Account limits unavailable. Check Claude Code login on this Mac."
+        data.liveError = genericLiveError
+
+        if let message = cliErrorMessage(from: output) {
+            data.liveError = message
+            return
+        }
 
         guard let root = try? JSONSerialization.jsonObject(with: output) as? [String: Any],
               root["is_error"] as? Bool == false,
@@ -128,6 +151,9 @@ class ClaudeDataReader {
         if data.hasLiveStatus {
             data.liveError = ""
             data.quotaFetchedAt = Date()
+        } else if result.contains("Total cost:") {
+            // Without a subscription login, /usage prints the session cost summary instead of limits.
+            data.liveError = notSubscribedLiveError
         }
     }
 
