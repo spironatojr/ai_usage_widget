@@ -92,6 +92,8 @@ class BrandAssets {
         var elements: [(image: NSImage?, text: String)] = [
             (boltImg, totalTokensText)
         ]
+        // SF Symbols draw black by default; tint them white like the text.
+        var symbolImages: [NSImage?] = [boltImg]
         
         if showQuota, let cText = claudeText {
             elements.append((claudeRaw, cText))
@@ -102,7 +104,12 @@ class BrandAssets {
         }
         if showQuota, let aText = antigravityText {
             let fallback = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)?.withSymbolConfiguration(config)
-            elements.append((antigravityRaw ?? fallback, aText))
+            if let antigravityRaw {
+                elements.append((antigravityRaw, aText))
+            } else {
+                symbolImages.append(fallback)
+                elements.append((fallback, aText))
+            }
         }
         
         let textAttrs: [NSAttributedString.Key: Any] = [
@@ -143,7 +150,7 @@ class BrandAssets {
                 let yOffset = (height - elem.imgSize.height) / 2.0
                 let rect = NSRect(x: currentX, y: yOffset, width: elem.imgSize.width, height: elem.imgSize.height)
                 
-                if img == boltImg {
+                if symbolImages.contains(where: { $0 === img }) {
                     let tinted = NSImage(size: elem.imgSize)
                     tinted.lockFocus()
                     NSColor.white.set()
