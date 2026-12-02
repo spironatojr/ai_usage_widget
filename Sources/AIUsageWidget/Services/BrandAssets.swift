@@ -14,7 +14,7 @@ class BrandAssets {
     
     private init() {
         let claude = Self.loadRawImage(named: "claude_logo") ?? Self.loadRawImage(named: "claude")
-        let codex = Self.loadRawImage(named: "openai_logo") ?? Self.loadRawImage(named: "codex")
+        let codex = Self.loadRawImage(named: "codex_logo")
         let antigravity = Self.loadRawImage(named: "antigravity_logo")
             ?? Self.installedApplicationIcon(paths: ["/Applications/Antigravity.app", "/Applications/Antigravity IDE.app"])
         
