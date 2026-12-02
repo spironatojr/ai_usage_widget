@@ -83,7 +83,6 @@ class BrandAssets {
         let iconSize: CGFloat = 13.0
         let padding: CGFloat = 3.5
         let itemSpacing: CGFloat = 8.0
-        let height: CGFloat = 18.0
         
         let config = NSImage.SymbolConfiguration(pointSize: 11, weight: .bold)
         var elements: [(image: NSImage?, text: String)] = []
@@ -107,6 +106,11 @@ class BrandAssets {
             }
         }
         
+        // Everything sits in a dark capsule ("island") so the white content stays
+        // readable on both light and dark menu bars.
+        let islandPaddingX: CGFloat = 7.0
+        let height: CGFloat = 20.0
+
         // Keep a clickable status item when no percentage is shown (quota display
         // turned off in Settings, or nothing loaded yet).
         if elements.isEmpty {
@@ -142,12 +146,20 @@ class BrandAssets {
             drawnElements.append((elem.image, elem.text, imgSize, textSize))
         }
         
-        let finalWidth = max(16.0, totalWidth)
+        let finalWidth = max(height, totalWidth + islandPaddingX * 2)
         let composite = NSImage(size: NSSize(width: finalWidth, height: height))
         composite.lockFocus()
         NSGraphicsContext.current?.imageInterpolation = .high
+
+        let bounds = NSRect(x: 0, y: 0, width: finalWidth, height: height).insetBy(dx: 0.25, dy: 0.25)
+        let island = NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2)
+        NSColor(calibratedWhite: 0.0, alpha: 0.55).setFill()
+        island.fill()
+        NSColor(calibratedWhite: 1.0, alpha: 0.12).setStroke()
+        island.lineWidth = 0.5
+        island.stroke()
         
-        var currentX: CGFloat = 0
+        var currentX: CGFloat = islandPaddingX
         
         for elem in drawnElements {
             if let img = elem.img, elem.imgSize.width > 0 && elem.imgSize.height > 0 {
