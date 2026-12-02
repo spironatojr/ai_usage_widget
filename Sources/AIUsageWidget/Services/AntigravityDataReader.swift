@@ -314,20 +314,15 @@ final class AntigravityDataReader {
         sessionID: String,
         formatter: DateFormatter
     ) -> (records: [HistoryRecord], rejected: Int, reasons: [String: Int]) {
-        var db: OpaquePointer?
-        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK,
-              let db else {
-            if let db { sqlite3_close(db) }
+        let query = "SELECT idx, data FROM gen_metadata ORDER BY idx LIMIT 10000"
+        guard let (db, statement) = Self.openHistoryDatabase(url, query: query) else {
             return ([], 1, ["database": 1])
         }
-        defer { sqlite3_close(db) }
-
-        let stepTimestamps = readStepTimestamps(db)
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, "SELECT idx, data FROM gen_metadata ORDER BY idx LIMIT 10000", -1, &statement, nil) == SQLITE_OK else {
-            return ([], 1, ["schema": 1])
+        defer {
+            sqlite3_finalize(statement)
+            sqlite3_close(db)
         }
-        defer { sqlite3_finalize(statement) }
+        let stepTimestamps = readStepTimestamps(db)
 
         var records: [HistoryRecord] = []
         var rejected = 0
@@ -385,6 +380,36 @@ final class AntigravityDataReader {
             ))
         }
         return (records, rejected, reasons)
+    }
+
+    /// Opens a conversation database read-only and prepares `query`.
+    ///
+    /// Antigravity CLI databases use WAL journaling. Once `agy` exits it removes
+    /// the `-wal`/`-shm` files, and a plain read-only connection can no longer
+    /// open the database (SQLITE_CANTOPEN surfaces on the first prepare). In that
+    /// state the main file is fully checkpointed, so reopening it as `immutable`
+    /// is safe and never creates side files next to the provider's data.
+    static func openHistoryDatabase(_ url: URL, query: String) -> (OpaquePointer, OpaquePointer)? {
+        var immutableURI = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        immutableURI?.queryItems = [URLQueryItem(name: "immutable", value: "1")]
+        let attempts: [(path: String, flags: Int32)] = [
+            (url.path, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX),
+            (immutableURI?.string ?? "", SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX | SQLITE_OPEN_URI)
+        ]
+        for attempt in attempts where !attempt.path.isEmpty {
+            var db: OpaquePointer?
+            guard sqlite3_open_v2(attempt.path, &db, attempt.flags, nil) == SQLITE_OK, let db else {
+                if let db { sqlite3_close(db) }
+                continue
+            }
+            var statement: OpaquePointer?
+            if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK, let statement {
+                return (db, statement)
+            }
+            sqlite3_finalize(statement)
+            sqlite3_close(db)
+        }
+        return nil
     }
 
     private func readStepTimestamps(_ db: OpaquePointer) -> StepTimestamps {
