@@ -283,12 +283,27 @@ final class UsageManagerTests: XCTestCase {
         let windows = try XCTUnwrap(AntigravityDataReader(historyRoots: []).parseCLIUsage(payload))
         XCTAssertEqual(windows.map(\.id), ["Claude + GPT-Weekly", "Gemini-5-hour", "Gemini-Weekly"])
         XCTAssertEqual(windows[2].usedPercent ?? -1, 9, accuracy: 0.001)
-        XCTAssertEqual(windows[0].resetText, "Quota available")
+        XCTAssertEqual(windows[0].resetText, "")
 
         var data = AntigravityUsageData()
         data.quotaWindows = windows
         data.hasLiveStatus = true
         XCTAssertEqual(UsageManager.antigravityWeeklyMenuBarText(for: data), "9%")
+    }
+
+    func testResetTextMatchesClaudeWording() throws {
+        let zone = try XCTUnwrap(TimeZone(identifier: "America/Sao_Paulo"))
+        // 2026-12-02 21:30 UTC = 18:30 in São Paulo (UTC-3)
+        let halfHour = Date(timeIntervalSince1970: 1_796_247_000)
+        XCTAssertEqual(
+            ResetTextFormatter.resetsText(halfHour, timeZone: zone),
+            "resets Dec 2 at 6:30pm (America/Sao_Paulo)"
+        )
+        let onTheHour = halfHour.addingTimeInterval(2 * 86_400 - 7.5 * 3_600)
+        XCTAssertEqual(
+            ResetTextFormatter.resetsText(onTheHour, timeZone: zone),
+            "resets Dec 4 at 11am (America/Sao_Paulo)"
+        )
     }
 
     func testAntigravityLocalIntegrationWhenRequested() throws {

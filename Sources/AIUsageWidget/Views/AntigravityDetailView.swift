@@ -8,7 +8,8 @@ struct AntigravityStatusCard: View {
             brandGradient: MacTheme.antigravityGradient,
             cornerRadius: 14
         ) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
+                // Card Header
                 HStack {
                     HStack(spacing: 7) {
                         if let image = BrandAssets.shared.antigravityIcon14 {
@@ -20,69 +21,94 @@ struct AntigravityStatusCard: View {
                         }
                         Text("Google Antigravity")
                             .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .foregroundColor(MacTheme.textPrimary)
                     }
+
                     Spacer()
-                    Text(antigravity.hasLiveStatus ? antigravity.liveSource : "Live Offline")
+
+                    Text(badgeText)
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
                         .background(MacTheme.antigravityPrimary.opacity(0.18))
                         .foregroundColor(antigravity.hasLiveStatus ? MacTheme.antigravityPrimary : MacTheme.textSecondary)
                         .clipShape(Capsule())
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(MacTheme.antigravityPrimary.opacity(0.3), lineWidth: 0.5)
+                        )
                 }
 
-                if !antigravity.accountEmail.isEmpty || !antigravity.accountPlan.isEmpty {
-                    HStack(spacing: 5) {
-                        if !antigravity.accountPlan.isEmpty {
-                            Text(antigravity.accountPlan)
-                        }
-                        if !antigravity.accountPlan.isEmpty && !antigravity.accountEmail.isEmpty { Text("•") }
-                        if !antigravity.accountEmail.isEmpty { Text(antigravity.accountEmail) }
-                    }
-                    .font(.system(size: 9.5, weight: .medium))
+                Text(subtitle)
+                    .font(.system(size: 10, weight: .medium))
                     .foregroundColor(MacTheme.textSecondary)
-                }
+                    .lineLimit(1)
+                    .truncationMode(.middle)
 
                 if antigravity.quotaWindows.isEmpty {
                     HStack {
-                        Text("Live quotas")
-                            .font(.system(size: 11, weight: .semibold))
+                        Text("Live quotas").font(.system(size: 11, weight: .semibold))
                         Spacer()
-                        Text(antigravity.liveError)
-                            .font(.system(size: 9, weight: .medium))
+                        Text("Unavailable")
+                            .font(.system(size: 10))
                             .foregroundColor(MacTheme.textSecondary)
-                            .multilineTextAlignment(.trailing)
                     }
                 } else {
                     ForEach(Array(antigravity.quotaWindows.enumerated()), id: \.element.id) { index, window in
                         if index > 0 { GraphiteDivider() }
-                        if let remaining = window.remainingPercent {
-                            let used = 100 - remaining
-                            ProgressBarRow(
-                                label: "\(window.family) \(window.cadence.rawValue.lowercased())",
-                                valueText: String(format: "%.0f%%", used),
-                                progressPct: used,
-                                resetText: window.resetText.isEmpty ? nil : window.resetText,
-                                accentGradient: progressGradient(usedPct: used)
-                            )
-                        } else {
-                            HStack {
-                                Text("\(window.family) \(window.cadence.rawValue.lowercased())")
-                                    .font(.system(size: 10.5, weight: .semibold))
-                                Spacer()
-                                Text("Unavailable")
-                                    .font(.system(size: 9, weight: .medium))
-                                    .foregroundColor(MacTheme.textSecondary)
-                            }
-                        }
+                        quotaRow(label(for: window), usedPercent: window.usedPercent, reset: window.resetText)
                     }
                 }
 
-                if !antigravity.hasLiveStatus && !antigravity.quotaWindows.isEmpty {
-                    Label(antigravity.liveError, systemImage: "clock.badge.exclamationmark")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundColor(MacTheme.warning)
+                if !antigravity.liveError.isEmpty {
+                    Text(antigravity.liveError)
+                        .font(.system(size: 10))
+                        .foregroundColor(MacTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                if let fetchedAt = antigravity.quotaFetchedAt {
+                    Text("Updated \(fetchedAt, style: .time)")
+                        .font(.system(size: 9))
+                        .foregroundColor(MacTheme.textTertiary)
+                }
+            }
+        }
+    }
+
+    private var badgeText: String {
+        guard antigravity.hasLiveStatus else { return "Offline" }
+        return antigravity.liveSource.isEmpty ? "Antigravity" : antigravity.liveSource
+    }
+
+    private var subtitle: String {
+        let parts = ["Account-wide limits"] + [antigravity.accountPlan, antigravity.accountEmail].filter { !$0.isEmpty }
+        return parts.joined(separator: " · ")
+    }
+
+    private func label(for window: AntigravityQuotaWindow) -> String {
+        switch window.cadence {
+        case .fiveHour: return "5-hour window (\(window.family))"
+        case .weekly: return "Current week (\(window.family))"
+        }
+    }
+
+    @ViewBuilder
+    private func quotaRow(_ label: String, usedPercent: Double?, reset: String) -> some View {
+        if let usedPercent {
+            ProgressBarRow(
+                label: label,
+                valueText: String(format: "%.0f%%", usedPercent),
+                progressPct: usedPercent,
+                resetText: reset.isEmpty ? nil : reset,
+                accentGradient: progressGradient(usedPct: usedPercent)
+            )
+        } else {
+            HStack {
+                Text(label).font(.system(size: 11, weight: .semibold))
+                Spacer()
+                Text("Unavailable")
+                    .font(.system(size: 10))
+                    .foregroundColor(MacTheme.textSecondary)
             }
         }
     }
@@ -96,7 +122,16 @@ struct AntigravityDetailView: View {
             VStack(alignment: .leading, spacing: 14) {
                 AntigravityStatusCard(antigravity: manager.antigravityData)
 
-                HStack(spacing: 8) {
+                Text("History below is from this Mac only. Account limits above include all devices using the same account.")
+                    .font(.system(size: 10))
+                    .foregroundColor(MacTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text("Reconstructed from local Antigravity sessions")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(MacTheme.textSecondary)
+
+                HStack(spacing: 10) {
                     DetailCard(
                         title: manager.antigravityData.historyIsPartial ? "Tracked Tokens*" : "Total Tokens",
                         value: UsageManager.formatTokens(manager.antigravityData.totalTokens),
@@ -117,6 +152,7 @@ struct AntigravityDetailView: View {
                     Label(manager.antigravityData.historyDiagnostic, systemImage: manager.antigravityData.historyIsPartial ? "exclamationmark.triangle" : "info.circle")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundColor(manager.antigravityData.historyIsPartial ? MacTheme.warning : MacTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 sectionTitle("ANTIGRAVITY MODELS")
@@ -127,6 +163,7 @@ struct AntigravityDetailView: View {
                                 HStack {
                                     Text(model.modelName)
                                         .font(.system(size: 11, weight: .bold))
+                                        .foregroundColor(MacTheme.textPrimary)
                                         .lineLimit(1)
                                     Spacer()
                                     Text(UsageManager.formatTokens(model.totalTokens))

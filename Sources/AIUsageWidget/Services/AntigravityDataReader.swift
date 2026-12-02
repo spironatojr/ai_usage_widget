@@ -587,12 +587,20 @@ final class AntigravityDataReader {
     }
 
     private func quotaResetText(remainingFraction: Double, resetTime: String?, fallback: String?) -> String {
-        if remainingFraction >= 0.999_999 { return "Quota available" }
+        // An untouched window has not started counting yet, so its reset time is meaningless.
+        if remainingFraction >= 0.999_999 { return "" }
         guard let raw = resetTime, !raw.isEmpty else { return fallback ?? "" }
-        let input = ISO8601DateFormatter()
-        guard let date = input.date(from: raw) else { return fallback ?? raw }
-        let totalMinutes = max(0, Int(date.timeIntervalSinceNow / 60))
-        return "Refreshes in \(totalMinutes / 60)h \(totalMinutes % 60)m"
+        guard let date = Self.parseResetDate(raw) else { return fallback ?? raw }
+        guard date > Date() else { return "" }
+        return ResetTextFormatter.resetsText(date)
+    }
+
+    private static func parseResetDate(_ raw: String) -> Date? {
+        let plain = ISO8601DateFormatter()
+        if let date = plain.date(from: raw) { return date }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return fractional.date(from: raw)
     }
 
     private func string(_ value: Any?) -> String? {

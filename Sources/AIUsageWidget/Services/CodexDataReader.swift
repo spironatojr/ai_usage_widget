@@ -199,9 +199,11 @@ class CodexDataReader {
                 }
 
                 applyResetCredits(result["rateLimitResetCredits"], to: &data)
-                return data.fiveHourLimitUsedPct != nil
+                let hasLiveLimits = data.fiveHourLimitUsedPct != nil
                     || data.weeklyLimitUsedPct != nil
                     || data.availableResetCreditsCount != nil
+                if hasLiveLimits { data.quotaFetchedAt = Date() }
+                return hasLiveLimits
             }
         } catch {
             if task.isRunning { task.terminate() }
@@ -253,7 +255,7 @@ class CodexDataReader {
 
         let resetTimestamp = number(in: window, camelCase: "resetsAt", snakeCase: "resets_at")?.doubleValue
         let resetText = resetTimestamp.map {
-            "resets \(Self.formatResetDate(Date(timeIntervalSince1970: $0)))"
+            ResetTextFormatter.resetsText(Date(timeIntervalSince1970: $0))
         } ?? ""
         let clampedUsed = max(0, min(100, used))
 
@@ -291,7 +293,7 @@ class CodexDataReader {
             let title = (credit["title"] as? String) ?? "Full reset"
             let expiry: String
             if let timestamp = (credit["expiresAt"] as? NSNumber)?.doubleValue {
-                expiry = Self.formatResetDate(Date(timeIntervalSince1970: timestamp))
+                expiry = ResetTextFormatter.dateText(Date(timeIntervalSince1970: timestamp))
             } else {
                 expiry = "No expiry"
             }
@@ -316,12 +318,6 @@ class CodexDataReader {
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
-    private static func formatResetDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "MMM d 'at' h:mm a"
-        return formatter.string(from: date)
-    }
     
     private func base64UrlDecode(_ base64Url: String) -> Data? {
         var base64 = base64Url

@@ -46,6 +46,7 @@ struct CodexUsageData {
     var weeklyLimitResetText: String = ""
     var resets: [CodexResetItem] = []
     var availableResetCreditsCount: Int?
+    var quotaFetchedAt: Date?
 
     var availableResetsCount: Int { availableResetCreditsCount ?? resets.count }
     var hasResetsAvailable: Bool { availableResetsCount > 0 }

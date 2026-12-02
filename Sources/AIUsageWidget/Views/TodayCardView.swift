@@ -162,68 +162,15 @@ struct CodexStatusCard: View {
                         )
                 }
                 
-                // Account Details Subheader
-                if !codex.activeModel.isEmpty || !codex.accountEmail.isEmpty {
-                    HStack(spacing: 6) {
-                        if !codex.activeModel.isEmpty {
-                            Label(codex.activeModel, systemImage: "sparkles")
-                                .font(.system(size: 9.5, weight: .medium))
-                                .foregroundColor(MacTheme.textSecondary)
-                        }
-                        if !codex.activeModel.isEmpty && !codex.accountEmail.isEmpty {
-                            Text("•")
-                                .font(.system(size: 9))
-                                .foregroundColor(MacTheme.textTertiary)
-                        }
-                        if !codex.accountEmail.isEmpty {
-                            Text(codex.accountEmail)
-                                .font(.system(size: 9.5, weight: .medium))
-                                .foregroundColor(MacTheme.textSecondary)
-                        }
-                    }
-                }
-                
+                Text(codexSubtitle)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(MacTheme.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                codexQuotaRow("5-hour window", percentage: codex.fiveHourLimitUsedPct, reset: codex.fiveHourLimitResetText)
                 GraphiteDivider()
-
-                if let usedPct = codex.fiveHourLimitUsedPct {
-                    ProgressBarRow(
-                        label: "5-hour limit",
-                        valueText: String(format: "%.0f%%", usedPct),
-                        progressPct: usedPct,
-                        resetText: codex.fiveHourLimitResetText,
-                        accentGradient: progressGradient(usedPct: usedPct)
-                    )
-                } else {
-                    HStack {
-                        Text("5-hour limit")
-                            .font(.system(size: 11, weight: .semibold))
-                        Spacer()
-                        Text("No snapshot recorded")
-                            .font(.system(size: 9, weight: .medium))
-                            .foregroundColor(MacTheme.textSecondary)
-                    }
-                }
-
-                GraphiteDivider()
-
-                if let usedPct = codex.weeklyLimitUsedPct {
-                    ProgressBarRow(
-                        label: "Weekly limit",
-                        valueText: String(format: "%.0f%%", usedPct),
-                        progressPct: usedPct,
-                        resetText: codex.weeklyLimitResetText,
-                        accentGradient: progressGradient(usedPct: usedPct)
-                    )
-                } else {
-                    HStack {
-                        Text("Weekly limit")
-                            .font(.system(size: 11, weight: .semibold))
-                        Spacer()
-                        Text("No snapshot recorded")
-                            .font(.system(size: 9, weight: .medium))
-                            .foregroundColor(MacTheme.textSecondary)
-                    }
-                }
+                codexQuotaRow("Current week", percentage: codex.weeklyLimitUsedPct, reset: codex.weeklyLimitResetText)
 
                 GraphiteDivider()
 
@@ -289,6 +236,38 @@ struct CodexStatusCard: View {
                         }
                     }
                 }
+
+                if let fetchedAt = codex.quotaFetchedAt {
+                    Text("Updated \(fetchedAt, style: .time)")
+                        .font(.system(size: 9))
+                        .foregroundColor(MacTheme.textTertiary)
+                }
+            }
+        }
+    }
+
+    private var codexSubtitle: String {
+        let parts = ["Account-wide limits"] + [codex.activeModel, codex.accountEmail].filter { !$0.isEmpty }
+        return parts.joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private func codexQuotaRow(_ label: String, percentage: Double?, reset: String) -> some View {
+        if let percentage {
+            ProgressBarRow(
+                label: label,
+                valueText: String(format: "%.0f%%", percentage),
+                progressPct: percentage,
+                resetText: reset.isEmpty ? nil : reset,
+                accentGradient: progressGradient(usedPct: percentage)
+            )
+        } else {
+            HStack {
+                Text(label).font(.system(size: 11, weight: .semibold))
+                Spacer()
+                Text("Unavailable")
+                    .font(.system(size: 10))
+                    .foregroundColor(MacTheme.textSecondary)
             }
         }
     }
