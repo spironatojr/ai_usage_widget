@@ -166,54 +166,16 @@ class UsageManager: ObservableObject {
         return "\(Int(round(weekly)))%"
     }
     
-    static func localTokenText(claude: ClaudeUsageData, codex: CodexUsageData, antigravity: AntigravityUsageData) -> String {
-        let total = claude.todayTokens + codex.todayTokens + antigravity.todayTokens
-        let available = claude.historyIsAvailable || codex.historyIsAvailable || antigravity.historyIsAvailable
-        let partial = claude.historyIsPartial || codex.historyIsPartial || antigravity.historyIsPartial
-        guard available else { return "—" }
-        if partial { return total > 0 ? "\(formatTokens(total))+" : "—" }
-        return formatTokens(total)
-    }
-
-    private var localTokensText: String {
-        hasRefreshed ? Self.localTokenText(claude: claudeData, codex: codexData, antigravity: antigravityData) : "…"
-    }
-
     var menuBarImage: NSImage {
-        let totalStr = localTokensText
         let claudeText = Self.claudeWeeklyMenuBarText(for: claudeData)
         let codexText = Self.codexWeeklyMenuBarText(for: codexData)
         let antigravityText = Self.antigravityWeeklyMenuBarText(for: antigravityData)
         
         return BrandAssets.shared.createMenuBarImage(
-            totalTokensText: totalStr,
             claudeText: claudeText,
             codexText: codexText,
             antigravityText: antigravityText,
             showQuota: showQuotaInMenuBar
         )
-    }
-    
-    var menuBarTitle: String {
-        let tokensStr = "⚡️ \(localTokensText)"
-        
-        guard showQuotaInMenuBar else {
-            return tokensStr
-        }
-        
-        var parts: [String] = [tokensStr]
-        
-        if let claudeText = Self.claudeWeeklyMenuBarText(for: claudeData) {
-            parts.append("🧠 \(claudeText)")
-        }
-        
-        if let codexText = Self.codexWeeklyMenuBarText(for: codexData) {
-            parts.append("💻 \(codexText)")
-        }
-        if let antigravityText = Self.antigravityWeeklyMenuBarText(for: antigravityData) {
-            parts.append("🚀 \(antigravityText)")
-        }
-        
-        return parts.joined(separator: "  ")
     }
 }

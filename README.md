@@ -38,7 +38,7 @@ A lightweight, local macOS menu bar app for tracking real-time rate limits, usag
 
 ---
 
-The menu bar's ⚡ value is today's recorded local tokens across providers, excluding cache reads. `…` means the first refresh is pending, `—` means unavailable, and a trailing `+` means the total is partial. Subscription percentages are independent of these local totals.
+The menu bar shows the weekly percentage used for Claude, Codex, and Antigravity. When quota display is turned off in Settings, or no percentage is available yet, it shows only a chart icon.
 
 ## How It Works
 

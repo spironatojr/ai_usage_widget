@@ -74,7 +74,6 @@ class BrandAssets {
     }
     
     func createMenuBarImage(
-        totalTokensText: String,
         claudeText: String?,
         codexText: String?,
         antigravityText: String?,
@@ -87,13 +86,9 @@ class BrandAssets {
         let height: CGFloat = 18.0
         
         let config = NSImage.SymbolConfiguration(pointSize: 11, weight: .bold)
-        let boltImg = NSImage(systemSymbolName: "bolt.fill", accessibilityDescription: nil)?.withSymbolConfiguration(config)
-        
-        var elements: [(image: NSImage?, text: String)] = [
-            (boltImg, totalTokensText)
-        ]
+        var elements: [(image: NSImage?, text: String)] = []
         // SF Symbols draw black by default; tint them white like the text.
-        var symbolImages: [NSImage?] = [boltImg]
+        var symbolImages: [NSImage?] = []
         
         if showQuota, let cText = claudeText {
             elements.append((claudeRaw, cText))
@@ -112,6 +107,15 @@ class BrandAssets {
             }
         }
         
+        // Keep a clickable status item when no percentage is shown (quota display
+        // turned off in Settings, or nothing loaded yet).
+        if elements.isEmpty {
+            let placeholder = NSImage(systemSymbolName: "chart.bar.fill", accessibilityDescription: "TokenBar")?
+                .withSymbolConfiguration(config)
+            symbolImages.append(placeholder)
+            elements.append((placeholder, ""))
+        }
+
         let textAttrs: [NSAttributedString.Key: Any] = [
             .font: font,
             .foregroundColor: NSColor.white
@@ -129,16 +133,16 @@ class BrandAssets {
             if let img = elem.image, img.size.width > 0 && img.size.height > 0 {
                 let aspect = img.size.width / max(1.0, img.size.height)
                 imgSize = NSSize(width: max(1.0, iconSize * aspect), height: iconSize)
-                totalWidth += imgSize.width + padding
+                totalWidth += imgSize.width + (elem.text.isEmpty ? 0 : padding)
             }
             
-            let textSize = (elem.text as NSString).size(withAttributes: textAttrs)
-            totalWidth += max(1.0, textSize.width)
+            let textSize = elem.text.isEmpty ? .zero : (elem.text as NSString).size(withAttributes: textAttrs)
+            totalWidth += textSize.width
             
             drawnElements.append((elem.image, elem.text, imgSize, textSize))
         }
         
-        let finalWidth = max(20.0, totalWidth)
+        let finalWidth = max(16.0, totalWidth)
         let composite = NSImage(size: NSSize(width: finalWidth, height: height))
         composite.lockFocus()
         NSGraphicsContext.current?.imageInterpolation = .high
