@@ -119,6 +119,27 @@ final class UsageManagerTests: XCTestCase {
         XCTAssertFalse(data.weeklyLimitResetText.isEmpty)
     }
 
+    func testSessionLogFallbackIgnoresWindowsThatAlreadyReset() {
+        let reader = CodexDataReader(
+            customPath: "/nonexistent/codex/auth.json",
+            now: { Date(timeIntervalSince1970: 1_800_000_000) }
+        )
+        let expired: [String: Any] = [
+            "primary": ["used_percent": 4, "window_minutes": 300, "resets_at": 1_788_691_661],
+            "secondary": ["used_percent": 10, "window_minutes": 10_080, "resets_at": 1_799_999_000]
+        ]
+        var data = CodexUsageData()
+        reader.applyRateLimits(expired, to: &data, onlyIfMissing: true)
+        XCTAssertNil(data.fiveHourLimitUsedPct)
+        XCTAssertNil(data.weeklyLimitUsedPct)
+
+        let current: [String: Any] = [
+            "secondary": ["used_percent": 10, "window_minutes": 10_080, "resets_at": 1_800_100_000]
+        ]
+        reader.applyRateLimits(current, to: &data, onlyIfMissing: true)
+        XCTAssertEqual(data.weeklyLimitUsedPct, 10)
+    }
+
     func testApplyRateLimitsSupportsSessionLogFieldNames() {
         let samplePayload: [String: Any] = [
             "primary": [

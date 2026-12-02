@@ -7,8 +7,10 @@ class CodexDataReader {
     private let authFilePath: String
     private let configFilePath: String
     private let sessionsDirectoryPath: String
+    private let now: () -> Date
     
-    init(customPath: String? = nil) {
+    init(customPath: String? = nil, now: @escaping () -> Date = Date.init) {
+        self.now = now
         if let path = customPath {
             self.authFilePath = (path as NSString).deletingLastPathComponent + "/auth.json"
             self.configFilePath = (path as NSString).deletingLastPathComponent + "/config.toml"
@@ -123,20 +125,9 @@ class CodexDataReader {
         let homeDir = NSHomeDirectory()
         var env = ProcessInfo.processInfo.environment
         let codexBinDir = (codexBinary as NSString).deletingLastPathComponent
-        var pathComponents = [
-            codexBinDir,
-            "\(homeDir)/.local/bin",
-            "/opt/homebrew/bin",
-            "/usr/local/bin",
-            "/usr/bin",
-            "/bin",
-            "/usr/sbin",
-            "/sbin"
-        ]
-        let nvmRoot = "\(homeDir)/.nvm/versions/node"
-        if let versions = try? FileManager.default.contentsOfDirectory(atPath: nvmRoot) {
-            pathComponents.append(contentsOf: versions.map { "\(nvmRoot)/\($0)/bin" })
-        }
+        let pathComponents = [codexBinDir]
+            + Self.userToolDirectories(home: homeDir)
+            + ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
         env["PATH"] = pathComponents.joined(separator: ":")
         env["HOME"] = homeDir
         env["USER"] = NSUserName()
@@ -254,6 +245,10 @@ class CodexDataReader {
         }
 
         let resetTimestamp = number(in: window, camelCase: "resetsAt", snakeCase: "resets_at")?.doubleValue
+        // A logged snapshot whose window already reset no longer describes current usage.
+        if onlyIfMissing, let resetTimestamp, Date(timeIntervalSince1970: resetTimestamp) <= now() {
+            return
+        }
         let resetText = resetTimestamp.map {
             ResetTextFormatter.resetsText(Date(timeIntervalSince1970: $0))
         } ?? ""
@@ -301,24 +296,34 @@ class CodexDataReader {
         }
     }
 
-    private func findCodexBinary() -> String? {
-        let home = NSHomeDirectory()
-        var candidates = [
-            "\(home)/.local/bin/codex",
-            "/opt/homebrew/bin/codex",
-            "/usr/local/bin/codex"
+    /// Folders where npm and Node version managers put executables. Apps opened from
+    /// Finder do not inherit the shell PATH, so `codex` (a Node script) and `node`
+    /// itself are only reachable through these.
+    static func userToolDirectories(home: String = NSHomeDirectory()) -> [String] {
+        var directories = [
+            "\(home)/.local/bin",
+            "\(home)/.npm-global/bin",
+            "\(home)/.local/share/mise/shims",
+            "\(home)/.asdf/shims",
+            "\(home)/.volta/bin",
+            "\(home)/.fnm/aliases/default/bin",
+            "\(home)/.bun/bin",
+            "/opt/homebrew/bin",
+            "/usr/local/bin"
         ]
-
         let nvmRoot = "\(home)/.nvm/versions/node"
         if let versions = try? FileManager.default.contentsOfDirectory(atPath: nvmRoot) {
-            candidates.append(contentsOf: versions.sorted().reversed().map {
-                "\(nvmRoot)/\($0)/bin/codex"
-            })
+            directories.append(contentsOf: versions.sorted().reversed().map { "\(nvmRoot)/\($0)/bin" })
         }
-        return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
+        return directories
     }
 
-    
+    private func findCodexBinary() -> String? {
+        Self.userToolDirectories()
+            .map { "\($0)/codex" }
+            .first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
     private func base64UrlDecode(_ base64Url: String) -> Data? {
         var base64 = base64Url
             .replacingOccurrences(of: "-", with: "+")
