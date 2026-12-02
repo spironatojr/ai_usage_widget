@@ -28,17 +28,13 @@ A lightweight, local macOS menu bar app for tracking real-time rate limits, usag
 
 ## Showcase
 
-| Overview | Model Breakdown |
+| Overview | Claude Detail |
 | :---: | :---: |
-| ![Overview](assets/overview.png) | ![Models](assets/models.png) |
+| ![Overview](assets/overview.png) | ![Claude](assets/claude.png) |
 
-| Claude Detail | Codex Detail |
+| Codex Detail | Settings |
 | :---: | :---: |
-| ![Claude](assets/claude.png) | ![Codex](assets/codex.png) |
-
-<p align="center">
-  <img src="assets/settings.png" alt="Settings & Customization" width="480" style="border-radius: 8px;"/>
-</p>
+| ![Codex](assets/codex.png) | ![Settings](assets/settings.png) |
 
 ---
 

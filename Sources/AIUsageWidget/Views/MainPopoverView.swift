@@ -27,8 +27,6 @@ struct MainPopoverView: View {
                     CodexDetailView(manager: manager)
                 case .antigravity:
                     AntigravityDetailView(manager: manager)
-                case .models:
-                    ModelBreakdownView(manager: manager)
                 case .settings:
                     SettingsView(manager: manager, selectedTab: $manager.selectedTab)
                 }

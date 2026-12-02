@@ -375,6 +375,17 @@ final class AntigravityDataReader {
             }
         }
 
+        // Same window as the Claude and Codex history: today plus the previous days.
+        let calendar = Calendar.current
+        let windowStart = calendar.date(
+            byAdding: .day,
+            value: -(data.historyDays - 1),
+            to: calendar.startOfDay(for: now())
+        )!
+        let windowStartKey = formatter.string(from: windowStart)
+        let hadRecords = !records.isEmpty
+        records = records.filter { $0.date >= windowStartKey }
+
         var dayTokens: [String: Int64] = [:]
         var daySessions: [String: Set<String>] = [:]
         var models: [String: (sessions: Set<String>, input: Int64, output: Int64, cache: Int64)] = [:]
@@ -407,6 +418,8 @@ final class AntigravityDataReader {
         data.historyIsPartial = rejected > 0
         if databaseCount == 0 {
             data.historyDiagnostic = "No local Antigravity conversations found"
+        } else if hadRecords && records.isEmpty {
+            data.historyDiagnostic = "No local Antigravity activity found in the last \(data.historyDays) days."
         } else if rejected > 0 {
             let reasonText = rejectionReasons.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: ", ")
             data.historyDiagnostic = "\(rejected) generation\(rejected == 1 ? "" : "s") skipped (\(reasonText))"

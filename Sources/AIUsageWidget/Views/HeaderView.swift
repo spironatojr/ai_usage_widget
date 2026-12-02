@@ -6,7 +6,6 @@ enum AppTab: String, CaseIterable, Identifiable {
     case claude = "Claude"
     case codex = "Codex"
     case antigravity = "Antigravity"
-    case models = "Models"
     case settings = "Settings"
     
     var id: String { rawValue }
@@ -17,7 +16,6 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .claude: return "brain.head.profile"
         case .codex: return "terminal.fill"
         case .antigravity: return "sparkles"
-        case .models: return "cpu.fill"
         case .settings: return "gearshape.fill"
         }
     }

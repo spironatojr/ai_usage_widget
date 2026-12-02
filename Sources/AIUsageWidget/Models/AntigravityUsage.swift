@@ -49,6 +49,7 @@ struct AntigravityUsageData {
     var hasLiveStatus = false
     var quotaFetchedAt: Date?
 
+    let historyDays = 30
     var dailyUsage: [AntigravityDailyUsage] = []
     var modelUsage: [AntigravityModelUsage] = []
     var totalSessions = 0

@@ -117,29 +117,38 @@ struct AntigravityDetailView: View {
     @ObservedObject var manager: UsageManager
 
     var body: some View {
-        ScrollView {
+        ScrollView { content }
+    }
+
+    /// Tab content without the scroll container (also used to render previews).
+    var content: some View {
             VStack(alignment: .leading, spacing: 14) {
                 AntigravityStatusCard(antigravity: manager.antigravityData)
+
+                if !manager.antigravityData.thirdPartyQuotaWindows.isEmpty {
+                    AntigravityThirdPartyQuotaFooter(antigravity: manager.antigravityData)
+                        .padding(.horizontal, 2)
+                }
 
                 Text("History below is from this Mac only. Account limits above include all devices using the same account.")
                     .font(.system(size: 10))
                     .foregroundColor(MacTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text("Reconstructed from local Antigravity sessions")
+                Text("Last \(manager.antigravityData.historyDays) days · reconstructed from local sessions")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(MacTheme.textSecondary)
 
                 HStack(spacing: 10) {
                     DetailCard(
-                        title: manager.antigravityData.historyIsPartial ? "Tracked Tokens*" : "Total Tokens",
+                        title: manager.antigravityData.historyIsPartial ? "Tracked Tokens* (30 days)" : "Tokens (30 days)",
                         value: UsageManager.formatTokens(manager.antigravityData.totalTokens),
                         icon: "bolt.ring.closed",
                         accentGradient: MacTheme.antigravityGradient,
                         primaryColor: MacTheme.antigravityPrimary
                     )
                     DetailCard(
-                        title: "Sessions",
+                        title: "Sessions (30 days)",
                         value: "\(manager.antigravityData.totalSessions)",
                         icon: "square.stack.3d.up.fill",
                         accentGradient: MacTheme.antigravityGradient,
@@ -200,7 +209,6 @@ struct AntigravityDetailView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-        }
     }
 
     private func sectionTitle(_ title: String) -> some View {
@@ -208,5 +216,58 @@ struct AntigravityDetailView: View {
             .font(.system(size: 10, weight: .bold, design: .monospaced))
             .foregroundColor(MacTheme.textSecondary)
             .tracking(0.5)
+    }
+}
+
+/// Antigravity's separate allowance for Claude and GPT models used inside Antigravity.
+/// Unrelated to the Claude Code and Codex subscriptions.
+struct AntigravityThirdPartyQuotaFooter: View {
+    let antigravity: AntigravityUsageData
+
+    private var windows: [AntigravityQuotaWindow] { antigravity.thirdPartyQuotaWindows }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Claude/GPT models via Antigravity")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(MacTheme.textPrimary)
+
+            if windows.contains(where: { ($0.usedPercent ?? 0) > 0 }) {
+                ForEach(windows) { window in
+                    if let used = window.usedPercent {
+                        ProgressBarRow(
+                            label: label(for: window),
+                            valueText: String(format: "%.0f%% used", used),
+                            progressPct: used,
+                            resetText: window.resetText.isEmpty ? nil : window.resetText,
+                            accentGradient: progressGradient(usedPct: used)
+                        )
+                    }
+                }
+            } else {
+                Text(summary)
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(MacTheme.textSecondary)
+            }
+
+            if !antigravity.hasLiveStatus && !antigravity.liveError.isEmpty {
+                Text(antigravity.liveError)
+                    .font(.system(size: 9))
+                    .foregroundColor(MacTheme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func label(for window: AntigravityQuotaWindow) -> String {
+        window.cadence == .fiveHour ? "5-hour limit" : "Weekly limit"
+    }
+
+    private var summary: String {
+        windows.map { window in
+            let used = window.usedPercent.map { String(format: "%.0f%% used", $0) } ?? "unavailable"
+            return "\(label(for: window)): \(used)"
+        }
+        .joined(separator: " · ")
     }
 }
