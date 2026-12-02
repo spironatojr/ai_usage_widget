@@ -7,10 +7,31 @@ final class AntigravityDataReader {
     typealias CommandRunner = (String, [String], TimeInterval, Int) -> String?
 
     private let historyRoots: [String]
+    private let agyPaths: [String]
     private let commandRunner: CommandRunner
+    private let now: () -> Date
 
-    init(historyRoots: [String]? = nil, commandRunner: CommandRunner? = nil) {
+    /// Last `agy /usage` outcome, reused so timer refreshes do not spawn the
+    /// CLI (and its language server) every minute.
+    private var cliCache: (windows: [AntigravityQuotaWindow], fetchedAt: Date)?
+    private var cliLastFailure: Date?
+    private let cliLock = NSLock()
+    static let cliSuccessTTL: TimeInterval = 5 * 60
+    static let cliFailureBackoff: TimeInterval = 15 * 60
+
+    init(
+        historyRoots: [String]? = nil,
+        agyPaths: [String]? = nil,
+        commandRunner: CommandRunner? = nil,
+        now: @escaping () -> Date = Date.init
+    ) {
         self.commandRunner = commandRunner ?? Self.execute
+        self.now = now
+        self.agyPaths = agyPaths ?? [
+            NSString(string: "~/.local/bin/agy").expandingTildeInPath,
+            "/opt/homebrew/bin/agy",
+            "/usr/local/bin/agy"
+        ]
         self.historyRoots = historyRoots ?? [
             NSString(string: "~/.gemini/antigravity/conversations").expandingTildeInPath,
             NSString(string: "~/.gemini/antigravity-cli/conversations").expandingTildeInPath
@@ -34,11 +55,17 @@ final class AntigravityDataReader {
     }
 
     private func fetchLiveQuota(into data: inout AntigravityUsageData) {
-        // Poll only an already-running local service. Launching agy can start
-        // an interactive OAuth login and bring the browser to the foreground.
+        // Prefer an already-running desktop app or IDE; fall back to `agy /usage`.
         let candidates = discoverServers()
-        guard !candidates.isEmpty else { return }
+        if let error = fetchServerQuota(candidates, into: &data) {
+            if fetchCLIQuota(into: &data) { return }
+            if !candidates.isEmpty { data.liveError = error }
+        }
+    }
 
+    /// Returns nil on success, otherwise the error to show if no other source works.
+    private func fetchServerQuota(_ candidates: [ServerProcess], into data: inout AntigravityUsageData) -> String? {
+        guard !candidates.isEmpty else { return "" }
         var lastError = "Antigravity local quota service did not respond"
         for server in candidates {
             let ports = listeningPorts(for: server.pid)
@@ -51,16 +78,93 @@ final class AntigravityDataReader {
                 if let summary = request(endpoint: "RetrieveUserQuotaSummary", port: port, token: server.csrfToken),
                    applyQuotaSummary(summary, source: server.sourceName, to: &data) {
                     applyIdentity(port: port, token: server.csrfToken, to: &data)
-                    return
+                    return nil
                 }
 
                 if let status = request(endpoint: "GetUserStatus", port: port, token: server.csrfToken),
                    applyLegacyStatus(status, source: server.sourceName, to: &data) {
-                    return
+                    return nil
                 }
             }
         }
-        data.liveError = lastError
+        return lastError
+    }
+
+    // MARK: - agy CLI quota
+
+    private func fetchCLIQuota(into data: inout AntigravityUsageData) -> Bool {
+        cliLock.lock()
+        defer { cliLock.unlock() }
+        let current = now()
+        if let cache = cliCache, current.timeIntervalSince(cache.fetchedAt) < Self.cliSuccessTTL {
+            applyCLIWindows(cache.windows, fetchedAt: cache.fetchedAt, to: &data)
+            return true
+        }
+        if let failure = cliLastFailure, current.timeIntervalSince(failure) < Self.cliFailureBackoff {
+            return false
+        }
+        guard let binary = agyPaths.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
+            return false
+        }
+
+        // An expired agy session opens the OAuth page with `open`, found via
+        // PATH. An empty PATH makes that impossible, so a refresh can never
+        // pop a browser window or steal focus; /usage itself needs no tools.
+        let output = run(
+            "/usr/bin/env",
+            arguments: ["PATH=/var/empty", binary, "-p", "/usage", "--output-format", "json"],
+            timeout: 30,
+            maximumBytes: 2_000_000
+        )
+        guard let output,
+              let root = try? JSONSerialization.jsonObject(with: Data(output.utf8)) as? [String: Any],
+              let windows = parseCLIUsage(root) else {
+            cliLastFailure = current
+            cliCache = nil
+            return false
+        }
+        cliLastFailure = nil
+        cliCache = (windows, current)
+        applyCLIWindows(windows, fetchedAt: current, to: &data)
+        return true
+    }
+
+    private func applyCLIWindows(_ windows: [AntigravityQuotaWindow], fetchedAt: Date, to data: inout AntigravityUsageData) {
+        data.quotaWindows = windows
+        data.hasLiveStatus = true
+        data.liveSource = "agy CLI"
+        data.liveError = ""
+        data.quotaFetchedAt = fetchedAt
+    }
+
+    func parseCLIUsage(_ root: [String: Any]) -> [AntigravityQuotaWindow]? {
+        guard string(root["status"])?.uppercased() == "SUCCESS",
+              let command = root["command"] as? [String: Any],
+              let commandData = command["data"] as? [String: Any],
+              let groups = commandData["groups"] as? [[String: Any]] else { return nil }
+
+        var windows: [AntigravityQuotaWindow] = []
+        for group in groups {
+            let family = normalizedFamily(string(group["name"]) ?? "Antigravity")
+            for bucket in group["buckets"] as? [[String: Any]] ?? [] {
+                guard let remaining = number(bucket["remaining_fraction"]) else { continue }
+                let cadence = quotaCadence(
+                    [string(bucket["name"]), string(bucket["id"]), string(bucket["window"])]
+                        .compactMap { $0 }.joined(separator: " ")
+                )
+                windows.append(AntigravityQuotaWindow(
+                    family: family,
+                    cadence: cadence,
+                    remainingPercent: max(0, min(100, remaining * 100)),
+                    resetText: quotaResetText(
+                        remainingFraction: remaining,
+                        resetTime: string(bucket["reset_time"]),
+                        fallback: string(bucket["description"])
+                    )
+                ))
+            }
+        }
+        return windows.isEmpty ? nil : windows.sorted(by: quotaSort)
     }
 
     private func discoverServers() -> [ServerProcess] {

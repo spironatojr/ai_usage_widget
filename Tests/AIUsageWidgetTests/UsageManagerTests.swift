@@ -239,20 +239,56 @@ final class UsageManagerTests: XCTestCase {
         XCTAssertEqual(points.last?.totalTokens, 123)
     }
 
-    func testAntigravityRefreshWithoutRunningAppDoesNotLaunchLogin() {
-        var commands: [String] = []
-        let reader = AntigravityDataReader(historyRoots: [], commandRunner: { executable, _, _, _ in
-            commands.append(executable)
-            return ""
-        })
+    func testAntigravityCLIFallbackCannotOpenBrowserAndBacksOffAfterFailure() {
+        let agy = "/usr/bin/true" // any executable stands in for agy
+        var commands: [[String]] = []
+        var clock = Date(timeIntervalSince1970: 1_000_000)
+        let reader = AntigravityDataReader(
+            historyRoots: [],
+            agyPaths: [agy],
+            commandRunner: { executable, arguments, _, _ in
+                commands.append([executable] + arguments)
+                return ""
+            },
+            now: { clock }
+        )
 
-        // Repeated timer refreshes must remain passive when no app is running.
+        // A failed agy call (e.g. expired login) must not be retried every timer tick.
         for _ in 0..<2 {
             let data = reader.fetchUsageData()
             XCTAssertFalse(data.hasLiveStatus)
             XCTAssertEqual(data.liveError, "Open Antigravity to read live quotas")
         }
-        XCTAssertEqual(commands, ["/bin/ps", "/bin/ps"])
+        XCTAssertEqual(commands.map(\.first), ["/bin/ps", "/usr/bin/env", "/bin/ps"])
+        XCTAssertEqual(Array(commands[1].prefix(3)), ["/usr/bin/env", "PATH=/var/empty", agy])
+
+        clock.addTimeInterval(AntigravityDataReader.cliFailureBackoff)
+        _ = reader.fetchUsageData()
+        XCTAssertEqual(commands.last?.first, "/usr/bin/env")
+    }
+
+    func testAntigravityCLIUsageMapsFamiliesAndCadences() throws {
+        let payload: [String: Any] = [
+            "status": "SUCCESS",
+            "command": ["data": ["groups": [
+                ["name": "Gemini Models", "buckets": [
+                    ["id": "gemini-weekly", "name": "Weekly Limit Remaining", "window": "weekly", "remaining_fraction": 0.91],
+                    ["id": "gemini-5h", "name": "Five Hour Limit Remaining", "remaining_fraction": 0.975]
+                ]],
+                ["name": "Claude and GPT models", "buckets": [
+                    ["name": "Weekly Limit Remaining", "remaining_fraction": 1, "reset_time": "1970-01-01T00:00:00Z"]
+                ]]
+            ]]]
+        ]
+        let windows = try XCTUnwrap(AntigravityDataReader(historyRoots: []).parseCLIUsage(payload))
+        XCTAssertEqual(windows.map(\.id), ["Claude + GPT-Weekly", "Gemini-5-hour", "Gemini-Weekly"])
+        XCTAssertEqual(windows[2].usedPercent ?? -1, 9, accuracy: 0.001)
+        XCTAssertEqual(windows[0].resetText, "Quota available")
+
+        var data = AntigravityUsageData()
+        data.quotaWindows = windows
+        data.hasLiveStatus = true
+        XCTAssertEqual(UsageManager.antigravityWeeklyMenuBarText(for: data), "9%")
     }
 
     func testAntigravityLocalIntegrationWhenRequested() throws {

@@ -18,7 +18,7 @@ A lightweight, local macOS menu bar app for tracking real-time rate limits, usag
 
 - **Claude Code Limits**: Reads live session percentages, weekly quotas, and reset countdowns by querying the local `claude` CLI (`--safe-mode -p /usage`), combined with the last 30 days of local session history from `~/.claude/projects/`.
 - **OpenAI Codex Limits**: Queries live account status and rate limit reset credits via `codex app-server --stdio` JSON-RPC (with fallback to `~/.codex/sessions/*.jsonl`), extracts subscription tier from `~/.codex/auth.json`, and reconstructs daily and per-model usage from local timestamped session events.
-- **Google Antigravity Limits**: Reads model-family 5-hour and weekly quotas from the local service of a running Antigravity desktop app or IDE, and parses local conversation databases under `~/.gemini` for token history.
+- **Google Antigravity Limits**: Reads model-family 5-hour and weekly quotas from the local service of a running Antigravity desktop app or IDE, falling back to `agy /usage`, and parses local conversation databases under `~/.gemini` for token history.
 - **14-Day Activity Visualization**: Stacked daily token chart comparing Claude Code, Codex, and Antigravity.
 - **Model Breakdown**: Provider-qualified token totals for every locally observed model.
 - **Auto & Manual Refresh**: Configurable auto-refresh intervals (1, 5, or 15 minutes) or instant manual refresh.
@@ -60,9 +60,9 @@ TokenBar inspects local CLI environment state and local application stores:
    - **History**: Reads `~/.codex/sessions/` and `~/.codex/archived_sessions/` incrementally. Cumulative token snapshots are converted to increments and assigned to each event's local date and active model, so sessions spanning midnight count on both days. Repeated snapshots and copied session files are deduplicated. Totals cover the last 30 days; the seven-day window uses event dates too. Cache reads are excluded, consistently with Claude. Missing baselines or unreadable records mark the history as partial instead of assigning lifetime usage to today.
 
 3. **Google Antigravity Integration (`AntigravityDataReader.swift`)**
-   - **Live Status**: Connects to the authenticated localhost service of an already-running Antigravity app or IDE. Refresh never launches `agy`, which can open a browser login and steal focus when authentication is needed. It does not copy or persist local credentials.
-   - **History**: Opens Antigravity and Antigravity CLI conversation databases under `~/.gemini` in read-only mode, deduplicates responses, and recovers modern per-turn timestamps from the `steps` table.
-   - **Availability**: Historical activity remains available while Antigravity is closed. Live quota refresh requires a running, signed-in desktop app/IDE.
+   - **Live Status**: Connects to the authenticated localhost service of an already-running Antigravity app or IDE. Otherwise it runs `agy -p /usage --output-format json` with an empty `PATH`, so an expired login can never open a browser or steal focus. CLI results are cached for 5 minutes, and a failed call is not retried for 15 minutes. It does not copy or persist local credentials.
+   - **History**: Opens Antigravity and Antigravity CLI conversation databases under `~/.gemini` in read-only mode (immutable when `agy` has already removed its WAL files), deduplicates responses, and recovers modern per-turn timestamps from the `steps` table.
+   - **Availability**: Historical activity remains available while Antigravity is closed. Live quota refresh requires a running, signed-in desktop app/IDE or a signed-in `agy` CLI.
 
 ---
 
