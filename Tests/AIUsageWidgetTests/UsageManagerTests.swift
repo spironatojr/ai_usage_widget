@@ -201,6 +201,7 @@ final class UsageManagerTests: XCTestCase {
         XCTAssertEqual(UsageManager.antigravityWeeklyMenuBarText(for: data), "75%")
         XCTAssertTrue(data.quotaWindows.contains { $0.family == "Claude + GPT" && $0.cadence == .weekly })
         XCTAssertEqual(data.nativeQuotaWindows.map(\.family), ["Gemini", "Gemini"])
+        XCTAssertEqual(data.thirdPartyQuotaWindows.map(\.id), ["Claude + GPT-Weekly"])
         XCTAssertEqual(data.quotaWindows.first { $0.family == "Gemini" && $0.cadence == .weekly }?.remainingPercent, 25)
         XCTAssertEqual(data.quotaWindows.first { $0.family == "Gemini" && $0.cadence == .fiveHour }?.remainingPercent, 65)
     }

@@ -73,6 +73,10 @@ struct ModelBreakdownView: View {
                     .font(.system(size: 10))
                     .foregroundColor(MacTheme.textSecondary)
 
+                if !manager.antigravityData.thirdPartyQuotaWindows.isEmpty {
+                    AntigravityThirdPartyQuotaCard(antigravity: manager.antigravityData)
+                }
+
                 let grandTotal = max(combinedModels.map { $0.tokens }.reduce(0, +), 1)
                 
                 VStack(spacing: 8) {
@@ -124,6 +128,69 @@ struct ModelBreakdownView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
+        }
+    }
+}
+
+/// Antigravity's shared quota for Claude and GPT models, which is kept out of the
+/// Antigravity card so that card only covers Antigravity's own (Gemini) models.
+struct AntigravityThirdPartyQuotaCard: View {
+    let antigravity: AntigravityUsageData
+
+    var body: some View {
+        GlassCard(cornerRadius: 12, padding: 10) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Claude + GPT in Antigravity")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(MacTheme.textPrimary)
+                    Spacer()
+                    Text("Antigravity")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(MacTheme.antigravityPrimary.opacity(0.18))
+                        .foregroundColor(MacTheme.antigravityPrimary)
+                        .clipShape(Capsule())
+                }
+
+                Text("Quota Antigravity grants for Claude and GPT models")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(MacTheme.textSecondary)
+
+                ForEach(Array(antigravity.thirdPartyQuotaWindows.enumerated()), id: \.element.id) { index, window in
+                    if index > 0 { GraphiteDivider() }
+                    let label = window.cadence == .fiveHour ? "5-hour window" : "Current week"
+                    if let used = window.usedPercent {
+                        ProgressBarRow(
+                            label: label,
+                            valueText: String(format: "%.0f%%", used),
+                            progressPct: used,
+                            resetText: window.resetText.isEmpty ? nil : window.resetText,
+                            accentGradient: progressGradient(usedPct: used)
+                        )
+                    } else {
+                        HStack {
+                            Text(label).font(.system(size: 11, weight: .semibold))
+                            Spacer()
+                            Text("Unavailable")
+                                .font(.system(size: 10))
+                                .foregroundColor(MacTheme.textSecondary)
+                        }
+                    }
+                }
+
+                if !antigravity.hasLiveStatus {
+                    Text(antigravity.liveError)
+                        .font(.system(size: 10))
+                        .foregroundColor(MacTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if let fetchedAt = antigravity.quotaFetchedAt {
+                    Text("Updated \(fetchedAt, style: .time)")
+                        .font(.system(size: 9))
+                        .foregroundColor(MacTheme.textTertiary)
+                }
+            }
         }
     }
 }

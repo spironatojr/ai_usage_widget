@@ -62,6 +62,11 @@ struct AntigravityUsageData {
         quotaWindows.filter { !$0.isThirdParty }
     }
 
+    /// Claude + GPT buckets Antigravity grants; shown in the Models tab instead of the Antigravity card.
+    var thirdPartyQuotaWindows: [AntigravityQuotaWindow] {
+        quotaWindows.filter(\.isThirdParty)
+    }
+
     var weeklyUsedPercent: Double? {
         nativeQuotaWindows
             .filter { $0.cadence == .weekly }
