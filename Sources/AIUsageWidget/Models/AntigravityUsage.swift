@@ -6,11 +6,16 @@ enum AntigravityQuotaCadence: String {
 }
 
 struct AntigravityQuotaWindow: Identifiable, Equatable {
+    /// Family Antigravity reports for third-party (Anthropic/OpenAI) models.
+    static let thirdPartyFamily = "Claude + GPT"
+
     var id: String { "\(family)-\(cadence.rawValue)" }
     let family: String
     let cadence: AntigravityQuotaCadence
     let remainingPercent: Double?
     let resetText: String
+
+    var isThirdParty: Bool { family == Self.thirdPartyFamily }
 
     var usedPercent: Double? {
         remainingPercent.map { max(0, min(100, 100 - $0)) }
@@ -52,8 +57,13 @@ struct AntigravityUsageData {
     var historyIsPartial = false
     var historyDiagnostic = ""
 
+    /// Quotas for Antigravity's own models; Claude/GPT buckets belong to other providers' tabs.
+    var nativeQuotaWindows: [AntigravityQuotaWindow] {
+        quotaWindows.filter { !$0.isThirdParty }
+    }
+
     var weeklyUsedPercent: Double? {
-        quotaWindows
+        nativeQuotaWindows
             .filter { $0.cadence == .weekly }
             .compactMap(\.usedPercent)
             .max()

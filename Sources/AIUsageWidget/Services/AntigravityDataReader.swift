@@ -573,7 +573,7 @@ final class AntigravityDataReader {
     private func normalizedFamily(_ value: String) -> String {
         let lower = value.lowercased()
         if lower.contains("gemini") { return "Gemini" }
-        if lower.contains("claude") || lower.contains("gpt") { return "Claude + GPT" }
+        if lower.contains("claude") || lower.contains("gpt") { return AntigravityQuotaWindow.thirdPartyFamily }
         return value.replacingOccurrences(of: " Models", with: "")
     }
 

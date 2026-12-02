@@ -45,7 +45,7 @@ struct AntigravityStatusCard: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                if antigravity.quotaWindows.isEmpty {
+                if antigravity.nativeQuotaWindows.isEmpty {
                     HStack {
                         Text("Live quotas").font(.system(size: 11, weight: .semibold))
                         Spacer()
@@ -54,7 +54,7 @@ struct AntigravityStatusCard: View {
                             .foregroundColor(MacTheme.textSecondary)
                     }
                 } else {
-                    ForEach(Array(antigravity.quotaWindows.enumerated()), id: \.element.id) { index, window in
+                    ForEach(Array(antigravity.nativeQuotaWindows.enumerated()), id: \.element.id) { index, window in
                         if index > 0 { GraphiteDivider() }
                         quotaRow(label(for: window), usedPercent: window.usedPercent, reset: window.resetText)
                     }
@@ -86,10 +86,9 @@ struct AntigravityStatusCard: View {
     }
 
     private func label(for window: AntigravityQuotaWindow) -> String {
-        switch window.cadence {
-        case .fiveHour: return "5-hour window (\(window.family))"
-        case .weekly: return "Current week (\(window.family))"
-        }
+        let base = window.cadence == .fiveHour ? "5-hour window" : "Current week"
+        let families = Set(antigravity.nativeQuotaWindows.map(\.family))
+        return families.count > 1 ? "\(base) (\(window.family))" : base
     }
 
     @ViewBuilder
