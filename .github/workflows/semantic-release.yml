@@ -19,7 +19,7 @@ concurrency:
 jobs:
   release:
     if: github.actor != 'github-actions[bot]'
-    runs-on: macos-latest
+    runs-on: macos-15
 
     steps:
       - name: Check out complete history
