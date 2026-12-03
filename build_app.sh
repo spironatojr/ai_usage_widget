@@ -23,10 +23,10 @@ APP_BUILD="$(tr -d '[:space:]' < "$BUILD_FILE")"
     exit 1
 }
 
-echo "🔨 Building AI Usage Widget $APP_VERSION ($APP_BUILD) in Release mode..."
+echo "🔨 Building TokenBar $APP_VERSION ($APP_BUILD) in Release mode..."
 swift build -c release
 
-APP_NAME="AI Usage Tracker.app"
+APP_NAME="TokenBar.app"
 BUNDLE_DIR="build/$APP_NAME"
 CONTENTS_DIR="$BUNDLE_DIR/Contents"
 MacOS_DIR="$CONTENTS_DIR/MacOS"
@@ -55,7 +55,9 @@ cat << EOF > "$CONTENTS_DIR/Info.plist"
     <key>CFBundleIdentifier</key>
     <string>dev.aiusagetracker.app</string>
     <key>CFBundleName</key>
-    <string>AI Usage Tracker</string>
+    <string>TokenBar</string>
+    <key>CFBundleDisplayName</key>
+    <string>TokenBar</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

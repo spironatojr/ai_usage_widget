@@ -20,8 +20,8 @@ Run from the repository root with Xcode Command Line Tools installed:
 - `swift run AIUsageWidget`: launch the menu bar app locally.
 - `swift test`: run the XCTest suite.
 - `swift test --filter UsageManagerTests`: run the existing test class.
-- `./build_app.sh`: build release binaries and create an ad-hoc-signed `build/AI Usage Tracker.app`; replaces the previous bundle and rewrites `Entitlements.plist`.
-- `open "build/AI Usage Tracker.app"`: launch the packaged app.
+- `./build_app.sh`: build release binaries and create an ad-hoc-signed `build/TokenBar.app`; replaces the previous bundle and rewrites `Entitlements.plist`.
+- `open "build/TokenBar.app"`: launch the packaged app.
 
 ## Coding Style & Naming Conventions
 
@@ -37,7 +37,7 @@ History uses concise imperative subjects, such as `Add Google Antigravity usage 
 
 ## Version & Release Workflow
 
-For every implemented app change, complete the version and release flow before handing it off. Use a release-triggering commit subject, push or merge the change into `main`, and verify that the Semantic Release workflow creates the next SemVer tag and GitHub release and increments `BUILD_NUMBER`. Then sync the release commit locally, run `./build_app.sh`, restart `build/AI Usage Tracker.app`, and verify the running bundle has the new version and build. See the automated versioning section in `README.md` for commit types and commands. If publishing is blocked, report the blocker and the version that is actually running.
+For every implemented app change, complete the version and release flow before handing it off. Use a release-triggering commit subject, push or merge the change into `main`, and verify that the Semantic Release workflow creates the next SemVer tag and GitHub release and increments `BUILD_NUMBER`. Then sync the release commit locally, run `./build_app.sh`, restart `build/TokenBar.app`, and verify the running bundle has the new version and build. See the automated versioning section in `README.md` for commit types and commands. If publishing is blocked, report the blocker and the version that is actually running.
 
 ## Security & Configuration
 

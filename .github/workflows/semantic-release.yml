@@ -41,7 +41,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
-            "build/AI Usage Tracker.app" \
+            "build/TokenBar.app" \
             "build/TokenBar-${RELEASE_VERSION}.zip"
 
       - name: Commit version and create tag

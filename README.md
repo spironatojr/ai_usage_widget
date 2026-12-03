@@ -83,10 +83,10 @@ swift test
 ./build_app.sh
 
 # Open the app bundle
-open "build/AI Usage Tracker.app"
+open "build/TokenBar.app"
 ```
 
-To install system-wide, move `build/AI Usage Tracker.app` into your `/Applications` folder.
+To install system-wide, move `build/TokenBar.app` into your `/Applications` folder.
 
 ### Automated Versioning and Releases
 

@@ -131,7 +131,7 @@ struct SettingsView: View {
 
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("AI Usage Tracker for macOS")
+                                Text("TokenBar for macOS")
                                     .font(.system(size: 11, weight: .bold))
                                 Text("\(appVersionText) · Native SwiftUI & SQLite")
                                     .font(.system(size: 9.5, weight: .medium, design: .monospaced))
