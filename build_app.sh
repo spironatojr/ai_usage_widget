@@ -40,6 +40,7 @@ mkdir -p "$RESOURCES_DIR"
 echo "🚚 Copying compiled binary and brand assets..."
 cp ".build/release/AIUsageWidget" "$MacOS_DIR/AIUsageWidget"
 cp assets/*.png "$RESOURCES_DIR/" 2>/dev/null || true
+cp assets/AppIcon.icns "$RESOURCES_DIR/AppIcon.icns"
 
 echo "📄 Creating Info.plist..."
 cat << EOF > "$CONTENTS_DIR/Info.plist"
