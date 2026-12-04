@@ -66,11 +66,11 @@ final class AntigravityDataReader {
     /// Returns nil on success, otherwise the error to show if no other source works.
     private func fetchServerQuota(_ candidates: [ServerProcess], into data: inout AntigravityUsageData) -> String? {
         guard !candidates.isEmpty else { return "" }
-        var lastError = "Antigravity local quota service did not respond"
+        var lastError = "Gemini local quota service did not respond"
         for server in candidates {
             let ports = listeningPorts(for: server.pid)
             guard !ports.isEmpty else {
-                lastError = "Antigravity is starting; no local quota port is available"
+                lastError = "Gemini is starting; no local quota port is available"
                 continue
             }
 
