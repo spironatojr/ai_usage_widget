@@ -32,7 +32,7 @@ struct SettingsView: View {
                                 Text("Show live quota percentages in Menu Bar")
                                     .font(.system(size: 11, weight: .medium))
                                     .foregroundColor(MacTheme.textPrimary)
-                                Text("Shows weekly percent used for Claude, Codex, and Antigravity")
+                                Text("Shows weekly percent used for Claude, Codex, and Gemini")
                                     .font(.system(size: 9.5, weight: .regular))
                                     .foregroundColor(MacTheme.textSecondary)
                             }
@@ -78,7 +78,7 @@ struct SettingsView: View {
                             .tracking(0.5)
 
                         StatusRow(
-                            name: "Google Antigravity Live Quotas",
+                            name: "Google Gemini Live Quotas",
                             detail: antigravityLiveDetail,
                             isAvailable: manager.antigravityData.hasLiveStatus,
                             availableText: "Live",
@@ -108,13 +108,13 @@ struct SettingsView: View {
                         )
 
                         StatusRow(
-                            name: "Antigravity Conversations",
+                            name: "Gemini Conversations",
                             detail: "~/.gemini/antigravity/conversations",
                             isAvailable: sourceExists("~/.gemini/antigravity/conversations")
                         )
 
                         StatusRow(
-                            name: "Antigravity CLI Conversations",
+                            name: "Gemini CLI Conversations",
                             detail: "~/.gemini/antigravity-cli/conversations",
                             isAvailable: sourceExists("~/.gemini/antigravity-cli/conversations")
                         )

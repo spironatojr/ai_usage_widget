@@ -5,7 +5,7 @@ enum AppTab: String, CaseIterable, Identifiable {
     case overview = "Overview"
     case claude = "Claude"
     case codex = "Codex"
-    case antigravity = "Antigravity"
+    case antigravity = "Gemini"
     case settings = "Settings"
     
     var id: String { rawValue }

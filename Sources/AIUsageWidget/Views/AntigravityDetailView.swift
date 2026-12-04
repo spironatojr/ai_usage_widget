@@ -19,7 +19,7 @@ struct AntigravityStatusCard: View {
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(MacTheme.antigravityGradient)
                         }
-                        Text("Google Antigravity")
+                        Text("Google Gemini")
                             .font(.system(size: 13, weight: .bold, design: .rounded))
                             .foregroundColor(MacTheme.textPrimary)
                     }
@@ -77,7 +77,7 @@ struct AntigravityStatusCard: View {
 
     private var badgeText: String {
         guard antigravity.hasLiveStatus else { return "Offline" }
-        return antigravity.liveSource.isEmpty ? "Antigravity" : antigravity.liveSource
+        return antigravity.liveSource.isEmpty ? "Gemini" : antigravity.liveSource
     }
 
     private var subtitle: String {
@@ -228,7 +228,7 @@ struct AntigravityThirdPartyQuotaFooter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Claude/GPT models via Antigravity")
+            Text("Claude/GPT models via Gemini")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(MacTheme.textPrimary)
 

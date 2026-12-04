@@ -145,7 +145,7 @@ final class AntigravityDataReader {
 
         var windows: [AntigravityQuotaWindow] = []
         for group in groups {
-            let family = normalizedFamily(string(group["name"]) ?? "Antigravity")
+            let family = normalizedFamily(string(group["name"]) ?? "Gemini")
             for bucket in group["buckets"] as? [[String: Any]] ?? [] {
                 guard let remaining = number(bucket["remaining_fraction"]) else { continue }
                 let cadence = quotaCadence(
@@ -236,7 +236,7 @@ final class AntigravityDataReader {
 
         var windows: [AntigravityQuotaWindow] = []
         for group in groups {
-            let rawFamily = string(group["displayName"]) ?? "Antigravity"
+            let rawFamily = string(group["displayName"]) ?? "Gemini"
             let family = normalizedFamily(rawFamily)
             for bucket in group["buckets"] as? [[String: Any]] ?? [] {
                 let cadence = quotaCadence(
@@ -417,9 +417,9 @@ final class AntigravityDataReader {
         data.historyIsAvailable = databaseCount > 0
         data.historyIsPartial = rejected > 0
         if databaseCount == 0 {
-            data.historyDiagnostic = "No local Antigravity conversations found"
+            data.historyDiagnostic = "No local Gemini conversations found"
         } else if hadRecords && records.isEmpty {
-            data.historyDiagnostic = "No local Antigravity activity found in the last \(data.historyDays) days."
+            data.historyDiagnostic = "No local Gemini activity found in the last \(data.historyDays) days."
         } else if rejected > 0 {
             let reasonText = rejectionReasons.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: ", ")
             data.historyDiagnostic = "\(rejected) generation\(rejected == 1 ? "" : "s") skipped (\(reasonText))"
@@ -474,7 +474,7 @@ final class AntigravityDataReader {
                 continue
             }
 
-            let model = chat.firstString(19) ?? chat.firstString(21) ?? "Unknown Antigravity model"
+            let model = chat.firstString(19) ?? chat.firstString(21) ?? "Unknown Gemini model"
             let input = clampedInt64(usage.firstVarint(1)) + clampedInt64(usage.firstVarint(2))
             let cache = clampedInt64(usage.firstVarint(5))
             let textOutput = usage.firstVarint(9)

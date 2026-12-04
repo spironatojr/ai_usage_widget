@@ -21,7 +21,7 @@ struct DailyChartView: View {
                 HStack(spacing: 10) {
                     LegendItem(gradient: MacTheme.codexGradient, label: "Codex")
                     LegendItem(gradient: MacTheme.claudeGradient, label: "Claude")
-                    LegendItem(gradient: MacTheme.antigravityGradient, label: "Antigravity")
+                    LegendItem(gradient: MacTheme.antigravityGradient, label: "Gemini")
                 }
             }
             .padding(.horizontal, 2)
