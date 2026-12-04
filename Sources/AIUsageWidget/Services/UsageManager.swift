@@ -62,7 +62,7 @@ class UsageManager: ObservableObject {
                     retained.accountPlan = self?.antigravityData.accountPlan ?? ""
                     retained.liveSource = self?.antigravityData.liveSource ?? ""
                     retained.quotaFetchedAt = self?.antigravityData.quotaFetchedAt
-                    retained.liveError = "Last live quota snapshot; open Antigravity to refresh"
+                    retained.liveError = "Last live quota snapshot; open Gemini to refresh"
                     retained.hasLiveStatus = false
                     self?.antigravityData = retained
                 }

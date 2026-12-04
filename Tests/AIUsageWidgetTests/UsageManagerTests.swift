@@ -280,7 +280,7 @@ final class UsageManagerTests: XCTestCase {
         for _ in 0..<2 {
             let data = reader.fetchUsageData()
             XCTAssertFalse(data.hasLiveStatus)
-            XCTAssertEqual(data.liveError, "Open Antigravity to read live quotas")
+            XCTAssertEqual(data.liveError, "Open Gemini to read live quotas")
         }
         XCTAssertEqual(commands.map(\.first), ["/bin/ps", "/usr/bin/env", "/bin/ps"])
         XCTAssertEqual(Array(commands[1].prefix(3)), ["/usr/bin/env", "PATH=/var/empty", agy])

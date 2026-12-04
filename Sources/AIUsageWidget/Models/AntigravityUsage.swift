@@ -45,7 +45,7 @@ struct AntigravityUsageData {
     var accountEmail = ""
     var accountPlan = ""
     var liveSource = ""
-    var liveError = "Open Antigravity to read live quotas"
+    var liveError = "Open Gemini to read live quotas"
     var hasLiveStatus = false
     var quotaFetchedAt: Date?
 

@@ -181,7 +181,7 @@ struct SettingsView: View {
             return source.isEmpty ? "Local quota service responding" : "\(source) local quota service"
         }
         return manager.antigravityData.liveError.isEmpty
-            ? "Open Antigravity to read live quotas"
+            ? "Open Gemini to read live quotas"
             : manager.antigravityData.liveError
     }
 
