@@ -184,7 +184,7 @@ final class AntigravityDataReader {
             return ServerProcess(
                 pid: pid,
                 csrfToken: token,
-                sourceName: isDesktop ? "Antigravity" : "Antigravity IDE",
+                sourceName: isDesktop ? "Gemini" : "Gemini IDE",
                 priority: isDesktop ? 0 : 1
             )
         }

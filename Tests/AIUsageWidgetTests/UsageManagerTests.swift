@@ -335,7 +335,7 @@ final class UsageManagerTests: XCTestCase {
         }
         let data = AntigravityDataReader.shared.fetchUsageData()
         XCTAssertTrue(data.hasLiveStatus, data.liveError)
-        XCTAssertTrue(["Antigravity", "Antigravity IDE"].contains(data.liveSource))
+        XCTAssertTrue(["Gemini", "Gemini IDE"].contains(data.liveSource))
         XCTAssertFalse(data.quotaWindows.isEmpty)
         XCTAssertTrue(data.quotaWindows.contains { $0.cadence == .weekly })
         XCTAssertTrue(data.quotaWindows.contains { $0.cadence == .fiveHour })
